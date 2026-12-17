@@ -355,10 +355,12 @@ class Compiler:
     def facet_sql(self, field: str, where: str, mincount: int,
                   limit: int) -> str:
         self.check_field(field)
-        sql = ("SELECT x.v AS value, count(*) AS n "
+        # count datasets, not values: a field can repeat a value in one
+        # dataset (res_format has one entry per resource)
+        sql = ("SELECT x.v AS value, count(DISTINCT index_id) AS n "
                "FROM package_search_index, LATERAL %s "
                "WHERE %s AND x.v IS NOT NULL "
-               "GROUP BY x.v HAVING count(*) >= %s "
+               "GROUP BY x.v HAVING count(DISTINCT index_id) >= %s "
                "ORDER BY n DESC, x.v ASC" % (
                    self.elements(field), where, self.bind(mincount)))
         if limit >= 0:

@@ -537,3 +537,29 @@ class TestPackageQuery:
 
         assert dataset_public["name"] in facets
         assert dataset_private["name"] in facets
+
+
+@pytest.mark.usefixtures("clean_db", "clean_index")
+class TestFacetCounts(object):
+    def test_facet_counts_datasets_not_values(self):
+        """A dataset with several resources of the same format counts
+        once in the format facet."""
+        factories.Dataset(resources=[
+            {"url": "http://example.com/a.csv", "format": "CSV"},
+            {"url": "http://example.com/b.csv", "format": "CSV"},
+            {"url": "http://example.com/c.csv", "format": "CSV"},
+        ])
+        factories.Dataset(resources=[
+            {"url": "http://example.com/d.csv", "format": "CSV"},
+            {"url": "http://example.com/e.pdf", "format": "PDF"},
+        ])
+
+        query = search.query_for(model.Package)
+        query.run({
+            "q": "*:*", "rows": 0,
+            "facet.field": ["res_format"],
+            "facet.mincount": 2,
+        })
+
+        assert query.count == 2
+        assert query.facets["res_format"] == {"CSV": 2}
