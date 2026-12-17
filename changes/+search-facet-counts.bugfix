@@ -1,0 +1,1 @@
+Search facets count datasets, not values: a dataset with several resources of the same format was counted once per resource in the format facet.
